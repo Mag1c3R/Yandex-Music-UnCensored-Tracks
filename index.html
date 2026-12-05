@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>YaMUC · Свои треки</title>
+<style>
+:root{--bg:#0d0d0d;--card:#181818;--line:#2a2a2a;--ink:#f2f2f2;--dim:#9a9a9a;--acc:#ffd60a;--bad:#ff6b5b;--ok:#5bd68a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:28px 16px 64px}
+h1{font-size:34px;line-height:1.05;margin:0 0 6px}h1 b{color:var(--acc)}
+h2{font-size:20px;margin:36px 0 12px}
+p{margin:0 0 12px;color:var(--dim)}
+a{color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+input{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#111;border:1px solid var(--line);border-radius:12px;padding:11px 12px;outline:none}
+input:focus{border-color:var(--acc)}
+label{display:block;font-size:13px;color:var(--dim);margin:10px 0 4px}
+button{font:inherit;font-weight:600;border:0;border-radius:999px;padding:11px 18px;min-height:44px;cursor:pointer;background:#2a2a2a;color:var(--ink)}
+button.main{background:var(--acc);color:#000}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+@media(max-width:560px){.grid{grid-template-columns:minmax(0,1fr)}}
+#drop{border:2px dashed #3a3a3a;border-radius:22px;padding:40px 16px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s}
+#drop.over{border-color:var(--acc);background:#1a1806}
+#drop strong{display:block;font-size:20px;color:var(--ink);margin-bottom:4px}
+.file h3{margin:0;font-size:17px;overflow-wrap:anywhere}
+.status{margin-top:12px;font-size:15px}
+.status.ok{color:var(--ok)}.status.bad{color:var(--bad)}
+.bar{height:6px;background:#2a2a2a;border-radius:3px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.pick{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.pick button{text-align:left;border-radius:14px;font-weight:500}
+.pick small{display:block;color:var(--dim);font-weight:400}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--acc);color:#000;margin-left:6px;vertical-align:2px}
+.list .item{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.list .item:first-child{border-top:0}
+.list .item div{flex:1}
+.list small{color:var(--dim)}
+.hidden{display:none}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid #555;border-top-color:var(--acc);border-radius:50%;animation:s 0.8s linear infinite;vertical-align:-2px;margin-right:8px}
+@keyframes s{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Свои <b>треки</b></h1>
+  <p>Перетащите MP3: страница найдёт трек в Яндекс Музыке, положит файл в <a href="https://github.com/Mag1c3R/Yandex-Music-UnCensored-Tracks/tree/main/tracks">источник</a> и пересоберёт базу. Работает только с вашим токеном GitHub; без него страница ничего не может.</p>
+
+  <section id="auth" class="card hidden">
+    <h2 style="margin-top:0">Токен GitHub</h2>
+    <p>Создайте <a href="https://github.com/settings/personal-access-tokens/new" rel="noreferrer">fine-grained token</a>:
+      <b>Repository access</b> → <i>Only select repositories</i> → Yandex-Music-UnCensored-Tracks и Yandex-Music-UnCensored-Data;
+      <b>Permissions</b> → <i>Contents</i>: Read and write, <i>Actions</i>: Read and write.</p>
+    <label for="token">Токен</label>
+    <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
+    <div class="row" style="margin-top:12px">
+      <button class="main" id="save">Войти</button>
+      <label style="margin:0;display:flex;gap:8px;align-items:center"><input id="remember" type="checkbox" checked style="width:auto"> Запомнить на этом устройстве</label>
+    </div>
+    <div id="authMsg" class="status"></div>
+  </section>
+
+  <section id="app" class="hidden">
+    <div id="drop" tabindex="0" role="button" aria-label="Выбрать MP3">
+      <strong>Перетащите MP3 сюда</strong>
+      <span>или нажмите, чтобы выбрать · до 24 МБ</span>
+      <input id="pickFile" type="file" accept=".mp3,audio/mpeg" multiple class="hidden">
+    </div>
+    <div id="files" style="margin-top:12px"></div>
+
+    <h2>В источнике</h2>
+    <div class="card list" id="list"><p>Загрузка…</p></div>
+    <div class="row"><button id="logout">Выйти</button><span id="who" style="color:var(--dim)"></span></div>
+  </section>
+</main>
+<script>
+{
+const OWNER = 'Mag1c3R', TRACKS = 'Yandex-Music-UnCensored-Tracks', DATA = 'Yandex-Music-UnCensored-Data';
+const MAX = 24 * 1024 * 1024;
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); for (const k of kids) e.append(k); return e; };
+let token = '';
+try { token = localStorage.getItem('ymucToken') || sessionStorage.getItem('ymucToken') || ''; } catch {}
+
+async function gh(path, opts = {}) {
+  const r = await fetch('https://api.github.com' + path, {...opts, cache: 'no-store',
+    headers: {Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + token, ...(opts.body ? {'Content-Type': 'application/json'} : {})}});
+  if (r.status === 204) return null;
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(body.message || ('GitHub ответил ' + r.status)), {status: r.status});
+  return body;
+}
+const repo = (name, rest) => `/repos/${OWNER}/${name}${rest}`;
+
+// ---- Sign in --------------------------------------------------------------------------------
+async function check() {
+  const t = await gh(repo(TRACKS, ''));
+  if (!t.permissions?.push) throw new Error('У токена нет записи в Yandex-Music-UnCensored-Tracks');
+  await gh(repo(DATA, '/actions/workflows'));
+  const me = await gh('/user').catch(() => null);
+  $('who').textContent = me?.login ? 'Вход: ' + me.login : '';
+}
+async function start() {
+  if (!token) { $('auth').classList.remove('hidden'); return; }
+  try { await check(); } catch (e) { $('auth').classList.remove('hidden'); $('authMsg').className = 'status bad'; $('authMsg').textContent = e.message; return; }
+  $('auth').classList.add('hidden'); $('app').classList.remove('hidden'); loadList();
+}
+$('save').onclick = async () => {
+  token = $('token').value.trim();
+  if (!token) return;
+  $('authMsg').className = 'status'; $('authMsg').textContent = 'Проверяем…';
+  try {
+    await check();
+    try { ($('remember').checked ? localStorage : sessionStorage).setItem('ymucToken', token); } catch {}
+    $('token').value = ''; start();
+  } catch (e) { $('authMsg').className = 'status bad'; $('authMsg').textContent = e.message; }
+};
+$('logout').onclick = () => { try { localStorage.removeItem('ymucToken'); sessionStorage.removeItem('ymucToken'); } catch {} location.reload(); };
+
+// ---- Reading the file's own tags ------------------------------------------------------------
+function id3(buf) {
+  const b = new Uint8Array(buf), out = {};
+  if (b[0] !== 0x49 || b[1] !== 0x44 || b[2] !== 0x33) return out;
+  const ver = b[3], size = (b[6] & 127) << 21 | (b[7] & 127) << 14 | (b[8] & 127) << 7 | (b[9] & 127);
+  let p = 10 + ((b[5] & 0x40) ? (ver === 4 ? ((b[10] & 127) << 21 | (b[11] & 127) << 14 | (b[12] & 127) << 7 | (b[13] & 127)) : (b[10] << 24 | b[11] << 16 | b[12] << 8 | b[13]) + 4) : 0);
+  const end = Math.min(b.length, 10 + size);
+  const text = (s, e) => {
+    const enc = b[s], raw = b.subarray(s + 1, e);
+    const dec = enc === 1 ? 'utf-16' : enc === 2 ? 'utf-16be' : enc === 3 ? 'utf-8' : 'windows-1251';
+    return new TextDecoder(dec).decode(raw).replace(/\u0000.*$/s, '').trim();
+  };
+  while (p + 10 < end && ver >= 3) {
+    const name = String.fromCharCode(b[p], b[p + 1], b[p + 2], b[p + 3]);
+    const len = ver === 4 ? (b[p + 4] & 127) << 21 | (b[p + 5] & 127) << 14 | (b[p + 6] & 127) << 7 | (b[p + 7] & 127) : b[p + 4] << 24 | b[p + 5] << 16 | b[p + 6] << 8 | b[p + 7];
+    if (!/^[A-Z0-9]{4}$/.test(name) || len <= 0) break;
+    if (name === 'TIT2') out.title = text(p + 10, p + 10 + len);
+    if (name === 'TPE1') out.artist = text(p + 10, p + 10 + len);
+    p += 10 + len;
+  }
+  return out;
+}
+// "Алёна Швец - Мальчики не плачут (hitmo.net).mp3" -> artist, title; site names are dropped.
+function fromName(name) {
+  const base = name.replace(/\.mp3$/i, '').replace(/[([]\s*[^)\]]*\.[a-z]{2,}[^)\]]*[)\]]/gi, '').replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+  const m = /^(.+?)\s+[-–—]\s+(.+)$/.exec(base);
+  return m ? {artist: m[1].trim(), title: m[2].trim()} : {artist: '', title: base};
+}
+const clean = s => (s || '').replace(/[([]\s*[^)\]]*\.[a-z]{2,}[^)\]]*[)\]]/gi, '').replace(/\s+/g, ' ').trim();
+
+// ---- One upload -----------------------------------------------------------------------------
+const pending = new Set();
+function addFile(file) {
+  const key = (Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8));
+  const card = el('div', {className: 'card file'});
+  const title = el('h3', {textContent: clean(file.name.replace(/\.mp3$/i, ''))});
+  const fa = el('input', {id: 'a-' + key}), ft = el('input', {id: 't-' + key}), fid = el('input', {id: 'i-' + key, placeholder: 'необязательно'});
+  const go = el('button', {className: 'main', textContent: 'Загрузить'});
+  const drop = el('button', {textContent: 'Убрать'});
+  const status = el('div', {className: 'status'}), bar = el('div', {className: 'bar hidden'}, el('i'));
+  const pick = el('div', {className: 'pick'});
+  card.append(title,
+    el('div', {className: 'grid'},
+      el('div', {}, el('label', {htmlFor: fa.id, textContent: 'Исполнитель'}), fa),
+      el('div', {}, el('label', {htmlFor: ft.id, textContent: 'Название'}), ft)),
+    el('label', {htmlFor: fid.id, textContent: 'ID или ссылка на трек в Яндексе'}), fid,
+    el('div', {className: 'row', style: 'margin-top:12px'}, go, drop), bar, status, pick);
+  $('files').prepend(card);
+  const say = (text, kind = '', busy = false) => { status.className = 'status ' + kind; status.textContent = ''; if (busy) status.append(el('span', {className: 'spin'})); status.append(text); };
+  drop.onclick = () => card.remove();
+
+  const guess = fromName(file.name);
+  fa.value = guess.artist; ft.value = guess.title;
+  file.slice(0, 256 * 1024).arrayBuffer().then(buf => { const t = id3(buf); if (t.artist) fa.value = clean(t.artist); if (t.title) ft.value = clean(t.title); });
+  if (file.size > MAX) { say('Файл больше 24 МБ', 'bad'); go.disabled = true; return; }
+
+  go.onclick = async () => {
+    if (!fid.value.trim() && !ft.value.trim()) { say('Укажите название или ID', 'bad'); return; }
+    go.disabled = drop.disabled = true; pick.replaceChildren();
+    pending.add(key);
+    try {
+      bar.classList.remove('hidden'); say('Отправляем файл…', '', true);
+      const blob = await uploadBlob(file, f => bar.firstChild.style.width = Math.round(f * 100) + '%');
+      say('Кладём во входящие…', '', true);
+      await commit(`Входящий: ${fa.value} — ${ft.value}`, [
+        {path: `inbox/${key}.mp3`, mode: '100644', type: 'blob', sha: blob},
+        {path: `inbox/${key}.json`, mode: '100644', type: 'blob', content: meta(fa.value, ft.value, fid.value)}]);
+      bar.classList.add('hidden');
+      await wait();
+    } catch (e) { say(e.message, 'bad'); go.disabled = drop.disabled = false; pending.delete(key); }
+  };
+
+  async function wait() {
+    say('Ищем трек в Яндекс Музыке…', '', true);
+    const r = await result(key);
+    if (r.ok) {
+      say(`Готово: ${r.artists} — ${r.title} · ID ${r.id}${r.hidden ? ' · скрыт в Яндексе' : ''}${r.album ? ' · «' + r.album.title + '»' : ''}${r.replaced ? ' · файл заменён' : ''}`, 'ok');
+      title.textContent = `${r.artists} — ${r.title}`;
+      pending.delete(key); rebuildSoon(); return;
+    }
+    if (r.reason === 'choose') {
+      say('Нашлось несколько треков — какой это?', '');
+      pick.replaceChildren(...r.candidates.map(c => {
+        const b = el('button', {}, `${c.artists} — ${c.title}`, el('small', {textContent: `ID ${c.id}${c.hidden ? ' · скрыт в Яндексе' : ''}${c.album ? ' · «' + c.album.title + '»' : ''}`}));
+        b.onclick = () => choose(c.id);
+        return b;
+      }));
+      return;
+    }
+    say(r.message || 'Не получилось', 'bad');
+    if (r.reason === 'notfound' || r.reason === 'badid') {
+      const retry = el('button', {className: 'main', textContent: 'Повторить с этим ID'});
+      retry.onclick = () => choose(fid.value);
+      pick.replaceChildren(retry);
+    } else pending.delete(key);
+  }
+  async function choose(id) {
+    if (!String(id).trim()) { say('Впишите ID или ссылку в поле выше', 'bad'); return; }
+    pick.replaceChildren();
+    try {
+      await gh(repo(TRACKS, `/contents/results/${key}.json`), {method: 'DELETE', body: JSON.stringify({message: 'Сброс результата', sha: (await gh(repo(TRACKS, `/contents/results/${key}.json`))).sha})}).catch(() => {});
+      await commit(`Выбран ID ${id}`, [{path: `inbox/${key}.json`, mode: '100644', type: 'blob', content: meta(fa.value, ft.value, id)}]);
+      await wait();
+    } catch (e) { say(e.message, 'bad'); }
+  }
+}
+const meta = (artist, title, id) => JSON.stringify({artist: artist.trim(), title: title.trim(), id: String(id || '').trim()}) + '\n';
+
+function uploadBlob(file, progress) {
+  return new Promise(async (resolve, reject) => {
+    const b64 = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(',')[1]); fr.readAsDataURL(file); });
+    const x = new XMLHttpRequest();
+    x.open('POST', `https://api.github.com/repos/${OWNER}/${TRACKS}/git/blobs`);
+    x.setRequestHeader('Authorization', 'Bearer ' + token);
+    x.setRequestHeader('Accept', 'application/vnd.github+json');
+    x.setRequestHeader('Content-Type', 'application/json');
+    x.upload.onprogress = e => e.lengthComputable && progress(e.loaded / e.total);
+    x.onload = () => { try { const j = JSON.parse(x.responseText); x.status < 300 ? resolve(j.sha) : reject(new Error(j.message || 'GitHub ответил ' + x.status)); } catch { reject(new Error('GitHub ответил ' + x.status)); } };
+    x.onerror = () => reject(new Error('Нет связи с GitHub'));
+    x.send(JSON.stringify({content: b64, encoding: 'base64'}));
+  });
+}
+// One commit on main with these tree entries; retried when someone (the Action) pushed meanwhile.
+async function commit(message, entries) {
+  for (let i = 0; i < 5; i++) {
+    const head = (await gh(repo(TRACKS, '/git/ref/heads/main'))).object.sha;
+    const base = (await gh(repo(TRACKS, '/git/commits/' + head))).tree.sha;
+    const tree = (await gh(repo(TRACKS, '/git/trees'), {method: 'POST', body: JSON.stringify({base_tree: base, tree: entries})})).sha;
+    const c = (await gh(repo(TRACKS, '/git/commits'), {method: 'POST', body: JSON.stringify({message, tree, parents: [head]})})).sha;
+    try { await gh(repo(TRACKS, '/git/refs/heads/main'), {method: 'PATCH', body: JSON.stringify({sha: c})}); return c; }
+    catch (e) { if (e.status !== 422) throw e; await new Promise(r => setTimeout(r, 1500)); }
+  }
+  throw new Error('Репозиторий занят, попробуйте ещё раз');
+}
+async function result(key) {
+  const until = Date.now() + 6 * 60 * 1000;
+  while (Date.now() < until) {
+    await new Promise(r => setTimeout(r, 4000));
+    try {
+      const f = await gh(repo(TRACKS, `/contents/results/${key}.json?ref=main`));
+      return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\s/g, '')), c => c.charCodeAt(0))));
+    } catch (e) { if (e.status !== 404) throw e; }
+  }
+  throw new Error('GitHub Action не ответил за 6 минут. Загляните во вкладку Actions репозитория.');
+}
+
+// ---- Rebuilding the base --------------------------------------------------------------------
+let rebuildTimer = 0;
+function rebuildSoon() { clearTimeout(rebuildTimer); rebuildTimer = setTimeout(() => { if (!pending.size) rebuild(); else rebuildSoon(); }, 2500); }
+async function rebuild() {
+  const box = $('list');
+  const note = el('p', {}, el('span', {className: 'spin'}), 'Пересобираем базу…');
+  box.prepend(note);
+  try {
+    const since = new Date(Date.now() - 5000).toISOString();
+    await gh(repo(DATA, '/actions/workflows/update.yml/dispatches'), {method: 'POST', body: JSON.stringify({ref: 'main'})});
+    const until = Date.now() + 10 * 60 * 1000;
+    while (Date.now() < until) {
+      await new Promise(r => setTimeout(r, 6000));
+      const run = (await gh(repo(DATA, `/actions/workflows/update.yml/runs?event=workflow_dispatch&per_page=1&created=${encodeURIComponent('>=' + since)}`))).workflow_runs?.[0];
+      if (run?.status === 'completed') {
+        note.replaceChildren(run.conclusion === 'success' ? 'База обновлена. В YaMUC: Настройки → База → «Обновить».' : 'Сборка базы не удалась — см. Actions в Yandex-Music-UnCensored-Data.');
+        note.className = run.conclusion === 'success' ? 'status ok' : 'status bad';
+        loadList(); return;
+      }
+    }
+    note.textContent = 'База ещё собирается, проверьте позже.';
+  } catch (e) { note.className = 'status bad'; note.textContent = 'Не удалось запустить сборку базы: ' + e.message; }
+}
+
+// ---- What is in the source ------------------------------------------------------------------
+async function loadList() {
+  const box = $('list');
+  try {
+    const tree = await gh(repo(TRACKS, '/git/trees/main?recursive=1'));
+    const ids = tree.tree.map(e => /^tracks\/(\d{1,20})\.mp3$/.exec(e.path)?.[1]).filter(Boolean);
+    let meta = {};
+    try { meta = (await (await fetch(`https://raw.githubusercontent.com/${OWNER}/${DATA}/refs/heads/main/extra.json?t=${Date.now()}`, {cache: 'no-store'})).json()).sources[0].tracks || {}; } catch {}
+    const notes = [...box.querySelectorAll('p.status')];
+    box.replaceChildren(...notes);
+    if (!ids.length) { box.append(el('p', {textContent: 'Пока пусто.'})); return; }
+    for (const id of ids.reverse()) {
+      const m = meta[id];
+      const del = el('button', {textContent: 'Удалить'});
+      del.onclick = async () => {
+        if (del.dataset.sure !== '1') { del.dataset.sure = '1'; del.textContent = 'Точно удалить?'; return; }
+        del.disabled = true;
+        try { await commit(`Удалён трек ${id}`, [{path: `tracks/${id}.mp3`, mode: '100644', type: 'blob', sha: null}]); rebuildSoon(); row.remove(); }
+        catch (e) { del.textContent = e.message; }
+      };
+      const row = el('div', {className: 'item'},
+        el('div', {}, m ? `${(m.artists || []).map(a => a.name).join(', ')} — ${m.title}` : `ID ${id}`,
+          el('br'), el('small', {textContent: m ? `ID ${id}` : 'ещё не в базе — пересоберите'})), del);
+      box.append(row);
+    }
+  } catch (e) { box.replaceChildren(el('p', {className: 'status bad', textContent: e.message})); }
+}
+
+// ---- Choosing files -------------------------------------------------------------------------
+const take = list => [...list].filter(f => /\.mp3$/i.test(f.name) || f.type === 'audio/mpeg').forEach(addFile);
+$('drop').onclick = () => $('pickFile').click();
+$('drop').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('pickFile').click(); } };
+$('pickFile').onchange = e => { take(e.target.files); e.target.value = ''; };
+for (const t of ['dragenter', 'dragover']) document.addEventListener(t, e => { e.preventDefault(); $('drop').classList.add('over'); });
+for (const t of ['dragleave', 'drop']) document.addEventListener(t, e => { e.preventDefault(); if (t === 'drop' || e.target === document.documentElement) $('drop').classList.remove('over'); });
+document.addEventListener('drop', e => take(e.dataTransfer.files));
+start();
+}
+</script>
+</body>
+</html>

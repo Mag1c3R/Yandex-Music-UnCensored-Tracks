@@ -6,7 +6,15 @@
 
 ## Как добавить трек
 
-### 1. Узнать ID трека
+### Проще всего: страница загрузки
+
+**[mag1c3r.github.io/Yandex-Music-UnCensored-Tracks](https://mag1c3r.github.io/Yandex-Music-UnCensored-Tracks/)** — перетащите MP3, и всё остальное страница сделает сама: найдёт ID трека в Яндексе (по тегам файла или имени «Исполнитель - Название.mp3»), положит файл в `tracks/` и пересоберёт базу. Если подходит несколько треков, спросит, какой.
+
+Страница работает только с вашим [fine-grained токеном GitHub](https://github.com/settings/personal-access-tokens/new): доступ к Yandex-Music-UnCensored-Tracks и Yandex-Music-UnCensored-Data, права *Contents* и *Actions* — Read and write. Токен хранится только в вашем браузере; без него страница ничего не может. Внутри: файл уходит в `inbox/`, а [Action](.github/workflows/inbox.yml) находит ID и переносит его в `tracks/<ID>.mp3`.
+
+### Вручную
+
+#### 1. Узнать ID трека
 
 **Трек открывается в Яндекс Музыке.** Откройте его на [music.yandex.ru](https://music.yandex.ru) и посмотрите адрес: `music.yandex.ru/album/26478302/track/56920151` — ID трека последнее число, `56920151`.
 
@@ -22,7 +30,7 @@ node tools/find-id.mjs "Алёна Швец" "Мальчики не плачут
 56920151  алёна швец. — Мальчики не плачут  [скрыт в Яндексе]  альбом «Проволока из одуванчиков» (26478302)
 ```
 
-### 2. Положить файл в `tracks/`
+#### 2. Положить файл в `tracks/`
 
 Переименуйте mp3 в `<ID>.mp3`, например `56920151.mp3`.
 
@@ -37,7 +45,7 @@ git commit -m "Мальчики не плачут — алёна швец."
 git push
 ```
 
-### 3. Дождаться базы
+#### 3. Дождаться базы
 
 Сборщик в [Yandex-Music-UnCensored-Data](https://github.com/Mag1c3R/Yandex-Music-UnCensored-Data) проверяет этот репозиторий раз в 6 часов и добавляет новые треки в `extra.json`. Чтобы не ждать: **Data → Actions → Update index → Run workflow**.
 

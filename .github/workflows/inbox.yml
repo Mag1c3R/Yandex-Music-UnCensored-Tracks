@@ -1,0 +1,31 @@
+name: Inbox
+
+# The uploader page puts a file into inbox/; this finds the track's ID in Yandex Music and
+# moves the file to tracks/<ID>.mp3. Results go to results/<key>.json for the page.
+on:
+  push:
+    paths: ['inbox/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: inbox
+
+jobs:
+  inbox:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Sort uploads
+        run: node tools/inbox.mjs
+      - name: Commit
+        run: |
+          git add -A inbox results tracks
+          if git diff --cached --quiet; then echo "Без изменений"; exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "$(cat .inbox-message)"
+          git pull --rebase -q && git push
