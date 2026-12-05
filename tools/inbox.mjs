@@ -1,14 +1,14 @@
 // Moves uploads from inbox/ to tracks/<Yandex ID>.mp3. Run by .github/workflows/inbox.yml.
 //
-// An upload is inbox/<key>.mp3 with inbox/<key>.json: {"artist": "...", "title": "...", "id": ""}.
+// An upload is inbox/<key>.mp3 with inbox/<key>.json: {"artist": "...", "title": "...", "id": "<ID or track link>"}.
 // For each one it writes results/<key>.json, which the uploader page waits for:
-//   {"ok": true, "id", "title", "artists", "album", "hidden", "replaced"}
-//   {"ok": false, "reason": "choose", "candidates": [...]}   several tracks fit: the page asks which
-//   {"ok": false, "reason": "notfound" | "badid" | "nofile" | "notmp3" | "error", "message"}
-// An upload that needs a choice stays in inbox/ until the page writes the chosen "id" into its json.
+//   {"ok": true, "id", "title", "artists", "replaced"}
+//   {"ok": false, "reason": "badid" | "nofile" | "notmp3" | "error", "message"}
+// Yandex answers GitHub's servers with 451, so nothing here asks Yandex: the ID comes from the uploader.
+// An upload without a usable ID stays in inbox/ until the page writes one into its json.
 import fs from 'node:fs';
 import path from 'node:path';
-import {find, choose, track, idFrom} from './yandex.mjs';
+import {idFrom} from './yandex.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const KEY = /^[a-z0-9-]{6,64}$/;
@@ -29,19 +29,9 @@ for (const name of fs.readdirSync(at('inbox')).filter(n => n.endsWith('.json')).
     write(key, {ok: false, reason: 'notmp3', message: 'Это не MP3-файл'}); fs.rmSync(mp3); fs.rmSync(at('inbox', name)); continue;
   }
   try {
-    let pick;
     const given = idFrom(meta.id);
-    if (meta.id && !given) { write(key, {ok: false, reason: 'badid', message: 'Это не ID и не ссылка на трек Яндекса'}); continue; }
-    if (given) {
-      pick = await track(given);
-      if (!pick) { write(key, {ok: false, reason: 'badid', message: `В Яндексе нет трека с ID ${given}`}); continue; }
-    } else {
-      const list = await find(meta.artist || '', meta.title || '');
-      if (!list.length) { write(key, {ok: false, reason: 'notfound', message: 'В Яндексе не нашлось такого трека, даже среди скрытых. Укажите ID или ссылку.'}); continue; }
-      const c = choose(list, meta.title || '');
-      if (!c.pick) { write(key, {ok: false, reason: 'choose', candidates: c.candidates}); continue; }
-      pick = c.pick;
-    }
+    if (!given) { write(key, {ok: false, reason: 'badid', message: meta.id ? 'Это не ID и не ссылка на трек Яндекса' : 'Укажите ID или ссылку на трек в Яндексе'}); continue; }
+    const pick = {id: given, title: String(meta.title || '').slice(0, 200), artists: String(meta.artist || '').slice(0, 200)};
     const target = at('tracks', pick.id + '.mp3');
     const replaced = fs.existsSync(target);
     fs.renameSync(mp3, target);
@@ -61,5 +51,5 @@ for (const dir of ['inbox', 'results']) {
     if (now - fs.statSync(at(dir, n)).mtimeMs > WEEK) fs.rmSync(at(dir, n));
   }
 }
-fs.writeFileSync(at('.inbox-message'), done.length ? 'Добавлено: ' + done.join('; ') : 'Входящие: нужен выбор или ID');
+fs.writeFileSync(at('.inbox-message'), done.length ? 'Добавлено: ' + done.join('; ') : 'Входящие: нужен ID');
 console.log(done.length ? done.join('\n') : 'Ничего не добавлено');

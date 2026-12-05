@@ -42,6 +42,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .list .item:first-child{border-top:0}
 .list .item div{flex:1}
 .list small{color:var(--dim)}
+.hint{display:block;color:var(--dim);font-size:12px;margin-top:6px}
 .hidden{display:none}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid #555;border-top-color:var(--acc);border-radius:50%;animation:s 0.8s linear infinite;vertical-align:-2px;margin-right:8px}
 @keyframes s{to{transform:rotate(360deg)}}
@@ -51,7 +52,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 <body>
 <main>
   <h1>Свои <b>треки</b></h1>
-  <p>Перетащите MP3: страница найдёт трек в Яндекс Музыке, положит файл в <a href="https://github.com/Mag1c3R/Yandex-Music-UnCensored-Tracks/tree/main/tracks">источник</a> и пересоберёт базу. Работает только с вашим токеном GitHub; без него страница ничего не может.</p>
+  <p>Перетащите MP3 и укажите ID трека в Яндекс Музыке (или ссылку на него): страница положит файл в <a href="https://github.com/Mag1c3R/Yandex-Music-UnCensored-Tracks/tree/main/tracks">источник</a> и пересоберёт базу. Работает только с вашим токеном GitHub; без него страница ничего не может.</p>
 
   <section id="auth" class="card hidden">
     <h2 style="margin-top:0">Токен GitHub</h2>
@@ -160,7 +161,7 @@ function addFile(file) {
   const key = (Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8));
   const card = el('div', {className: 'card file'});
   const title = el('h3', {textContent: clean(file.name.replace(/\.mp3$/i, ''))});
-  const fa = el('input', {id: 'a-' + key}), ft = el('input', {id: 't-' + key}), fid = el('input', {id: 'i-' + key, placeholder: 'необязательно'});
+  const fa = el('input', {id: 'a-' + key}), ft = el('input', {id: 't-' + key}), fid = el('input', {id: 'i-' + key, placeholder: '56920151 или music.yandex.ru/album/…/track/56920151'});
   const go = el('button', {className: 'main', textContent: 'Загрузить'});
   const drop = el('button', {textContent: 'Убрать'});
   const status = el('div', {className: 'status'}), bar = el('div', {className: 'bar hidden'}, el('i'));
@@ -170,6 +171,7 @@ function addFile(file) {
       el('div', {}, el('label', {htmlFor: fa.id, textContent: 'Исполнитель'}), fa),
       el('div', {}, el('label', {htmlFor: ft.id, textContent: 'Название'}), ft)),
     el('label', {htmlFor: fid.id, textContent: 'ID или ссылка на трек в Яндексе'}), fid,
+    el('small', {className: 'hint', textContent: 'Откройте трек на music.yandex.ru: ID — последнее число в адресе. Яндекс не отвечает серверам GitHub, поэтому без ID страница трек не найдёт.'}),
     el('div', {className: 'row', style: 'margin-top:12px'}, go, drop), bar, status, pick);
   $('files').prepend(card);
   const say = (text, kind = '', busy = false) => { status.className = 'status ' + kind; status.textContent = ''; if (busy) status.append(el('span', {className: 'spin'})); status.append(text); };
@@ -181,7 +183,7 @@ function addFile(file) {
   if (file.size > MAX) { say('Файл больше 24 МБ', 'bad'); go.disabled = true; return; }
 
   go.onclick = async () => {
-    if (!fid.value.trim() && !ft.value.trim()) { say('Укажите название или ID', 'bad'); return; }
+    if (!idFrom(fid.value)) { say('Укажите ID или ссылку на трек в Яндексе', 'bad'); fid.focus(); return; }
     go.disabled = drop.disabled = true; pick.replaceChildren();
     pending.add(key);
     try {
@@ -197,10 +199,10 @@ function addFile(file) {
   };
 
   async function wait() {
-    say('Ищем трек в Яндекс Музыке…', '', true);
+    say('Кладём в источник…', '', true);
     const r = await result(key);
     if (r.ok) {
-      say(`Готово: ${r.artists} — ${r.title} · ID ${r.id}${r.hidden ? ' · скрыт в Яндексе' : ''}${r.album ? ' · «' + r.album.title + '»' : ''}${r.replaced ? ' · файл заменён' : ''}`, 'ok');
+      say(`Готово: ${r.artists} — ${r.title} · ID ${r.id}${r.replaced ? ' · файл заменён' : ''}`, 'ok');
       title.textContent = `${r.artists} — ${r.title}`;
       pending.delete(key); rebuildSoon(); return;
     }
@@ -214,14 +216,14 @@ function addFile(file) {
       return;
     }
     say(r.message || 'Не получилось', 'bad');
-    if (r.reason === 'notfound' || r.reason === 'badid') {
+    if (r.reason === 'badid') {
       const retry = el('button', {className: 'main', textContent: 'Повторить с этим ID'});
       retry.onclick = () => choose(fid.value);
       pick.replaceChildren(retry);
     } else pending.delete(key);
   }
   async function choose(id) {
-    if (!String(id).trim()) { say('Впишите ID или ссылку в поле выше', 'bad'); return; }
+    if (!idFrom(id)) { say('Впишите ID или ссылку в поле выше', 'bad'); return; }
     pick.replaceChildren();
     try {
       await gh(repo(TRACKS, `/contents/results/${key}.json`), {method: 'DELETE', body: JSON.stringify({message: 'Сброс результата', sha: (await gh(repo(TRACKS, `/contents/results/${key}.json`))).sha})}).catch(() => {});
@@ -230,6 +232,7 @@ function addFile(file) {
     } catch (e) { say(e.message, 'bad'); }
   }
 }
+const idFrom = text => { const s = String(text || '').trim(); return /\/track\/(\d{1,20})/.exec(s)?.[1] || (/^\d{1,20}$/.test(s) ? s : ''); };
 const meta = (artist, title, id) => JSON.stringify({artist: artist.trim(), title: title.trim(), id: String(id || '').trim()}) + '\n';
 
 function uploadBlob(file, progress) {
