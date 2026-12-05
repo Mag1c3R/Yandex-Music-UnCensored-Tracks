@@ -2,17 +2,17 @@
 
 Третий источник базы [Yandex-Music-UnCensored](https://github.com/Mag1c3R/Yandex-Music-UnCensored-Data) — рядом с [FckCensorData](https://github.com/Hazzz895/FckCensorData) и [FkCensorData](https://github.com/fcensor-data/FkCensorData). Сюда кладутся треки, которых нет в этих двух.
 
-Каждый файл в папке `tracks/` — один трек Яндекс Музыки. Имя файла — ID трека в Яндексе и `.mp3`. Больше ничего не нужно: ни списка, ни названий. Название, исполнителя, обложку и место в альбоме мод берёт у Яндекса сам, на стороне слушателя.
+Каждый файл в папке `tracks/` — один трек Яндекс Музыки. Имя файла — ID трека в Яндексе и `.mp3`. Больше ничего не нужно: ни списка, ни названий. Название, исполнителя, обложку и место в альбоме сборщик базы берёт у Яндекса сам.
 
 ## Как добавить трек
 
 ### Проще всего: страница загрузки
 
-**[mag1c3r.github.io/Yandex-Music-UnCensored-Tracks](https://mag1c3r.github.io/Yandex-Music-UnCensored-Tracks/)** — перетащите MP3 и укажите ID трека в Яндексе или ссылку на него (как узнать ID — ниже). Страница положит файл в `tracks/<ID>.mp3` и пересоберёт базу.
+**[mag1c3r.github.io/Yandex-Music-UnCensored-Tracks](https://mag1c3r.github.io/Yandex-Music-UnCensored-Tracks/)** — перетащите MP3, и всё остальное страница сделает сама: найдёт ID трека в Яндексе (по тегам файла или имени «Исполнитель - Название.mp3», включая скрытые треки), положит файл в `tracks/` и пересоберёт базу. Если подходит несколько треков, спросит, какой.
 
-Сама страница трек не ищет: Яндекс отвечает серверам GitHub ошибкой 451. Название, обложку и место в альбоме потом берёт мод (и YaMUC) у вас, там Яндекс отвечает.
+Яндекс отвечает серверам GitHub ошибкой 451, поэтому Action и сборщик базы обращаются к нему через прокси проекта на сервере в России (секреты `YMUC_PROXY_URL` и `YMUC_PROXY_KEY`). Если прокси недоступен, страница попросит ID, а название и место в альбоме мод узнает у Яндекса сам.
 
-Страница работает только с вашим [fine-grained токеном GitHub](https://github.com/settings/personal-access-tokens/new): доступ к Yandex-Music-UnCensored-Tracks и Yandex-Music-UnCensored-Data, права *Contents* и *Actions* — Read and write. Токен хранится только в вашем браузере; без него страница ничего не может. Внутри: файл уходит в `inbox/`, а [Action](.github/workflows/inbox.yml) переносит его в `tracks/<ID>.mp3`.
+Страница работает только с вашим [fine-grained токеном GitHub](https://github.com/settings/personal-access-tokens/new): доступ к Yandex-Music-UnCensored-Tracks и Yandex-Music-UnCensored-Data, права *Contents* и *Actions* — Read and write. Токен хранится только в вашем браузере; без него страница ничего не может. Внутри: файл уходит в `inbox/`, а [Action](.github/workflows/inbox.yml) находит ID и переносит его в `tracks/<ID>.mp3`.
 
 ### Вручную
 

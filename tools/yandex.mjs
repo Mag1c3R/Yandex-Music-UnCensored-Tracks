@@ -1,14 +1,17 @@
 // Finding Yandex Music track IDs, including tracks Yandex hid or cut out of albums.
 // No dependencies, no Yandex account. Used by tools/find-id.mjs and tools/inbox.mjs.
-const API = 'https://api.music.yandex.net/';
-const headers = {'X-Yandex-Music-Client': 'YandexMusicAndroid/24023621', 'User-Agent': 'ymuc-tracks'};
+// Yandex answers foreign servers (GitHub's included) with 451. In the Action the API is read through
+// the project's proxy on a Russian server (YMUC_PROXY_URL, YMUC_PROXY_KEY); locally, directly.
+const PROXY = /^https:\/\/[^/]+\/$/.test(process.env.YMUC_PROXY_URL || '') ? process.env.YMUC_PROXY_URL : '';
+export const reachable = !!PROXY || !process.env.GITHUB_ACTIONS;
+const API = PROXY || 'https://api.music.yandex.net/';
+const headers = PROXY ? {'X-YMUC-Key': process.env.YMUC_PROXY_KEY || ''} : {'X-Yandex-Music-Client': 'YandexMusicAndroid/24023621', 'User-Agent': 'ymuc-tracks'};
 
 export const norm = s => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
 async function api(path, form) {
-  const r = await fetch(API + path, form
-    ? {method: 'POST', headers: {...headers, 'Content-Type': 'application/x-www-form-urlencoded'}, body: new URLSearchParams(form)}
-    : {headers});
+  if (form) path += '?' + new URLSearchParams(form).toString().replace(/%2C/g, ',');   // GET only: the proxy passes nothing else
+  const r = await fetch(API + path, {headers, signal: AbortSignal.timeout(15000)});
   if (!r.ok) throw new Error(`Яндекс ответил ${r.status} на ${path.split('?')[0]}`);
   return (await r.json()).result;
 }

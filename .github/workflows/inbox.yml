@@ -21,6 +21,9 @@ jobs:
         with:
           node-version: 22
       - name: Sort uploads
+        env:
+          YMUC_PROXY_URL: ${{ secrets.YMUC_PROXY_URL }}
+          YMUC_PROXY_KEY: ${{ secrets.YMUC_PROXY_KEY }}
         run: node tools/inbox.mjs
       - name: Commit
         run: |

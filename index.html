@@ -52,7 +52,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 <body>
 <main>
   <h1>Свои <b>треки</b></h1>
-  <p>Перетащите MP3 и укажите ID трека в Яндекс Музыке (или ссылку на него): страница положит файл в <a href="https://github.com/Mag1c3R/Yandex-Music-UnCensored-Tracks/tree/main/tracks">источник</a> и пересоберёт базу. Работает только с вашим токеном GitHub; без него страница ничего не может.</p>
+  <p>Перетащите MP3: страница найдёт трек в Яндекс Музыке (через сервер проекта в России), положит файл в <a href="https://github.com/Mag1c3R/Yandex-Music-UnCensored-Tracks/tree/main/tracks">источник</a> и пересоберёт базу. Работает только с вашим токеном GitHub; без него страница ничего не может.</p>
 
   <section id="auth" class="card hidden">
     <h2 style="margin-top:0">Токен GitHub</h2>
@@ -161,7 +161,7 @@ function addFile(file) {
   const key = (Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8));
   const card = el('div', {className: 'card file'});
   const title = el('h3', {textContent: clean(file.name.replace(/\.mp3$/i, ''))});
-  const fa = el('input', {id: 'a-' + key}), ft = el('input', {id: 't-' + key}), fid = el('input', {id: 'i-' + key, placeholder: '56920151 или music.yandex.ru/album/…/track/56920151'});
+  const fa = el('input', {id: 'a-' + key}), ft = el('input', {id: 't-' + key}), fid = el('input', {id: 'i-' + key, placeholder: 'необязательно: 56920151 или ссылка на трек'});
   const go = el('button', {className: 'main', textContent: 'Загрузить'});
   const drop = el('button', {textContent: 'Убрать'});
   const status = el('div', {className: 'status'}), bar = el('div', {className: 'bar hidden'}, el('i'));
@@ -171,7 +171,7 @@ function addFile(file) {
       el('div', {}, el('label', {htmlFor: fa.id, textContent: 'Исполнитель'}), fa),
       el('div', {}, el('label', {htmlFor: ft.id, textContent: 'Название'}), ft)),
     el('label', {htmlFor: fid.id, textContent: 'ID или ссылка на трек в Яндексе'}), fid,
-    el('small', {className: 'hint', textContent: 'Откройте трек на music.yandex.ru: ID — последнее число в адресе. Яндекс не отвечает серверам GitHub, поэтому без ID страница трек не найдёт.'}),
+    el('small', {className: 'hint', textContent: 'Если пусто — трек ищется по исполнителю и названию, включая скрытые.'}),
     el('div', {className: 'row', style: 'margin-top:12px'}, go, drop), bar, status, pick);
   $('files').prepend(card);
   const say = (text, kind = '', busy = false) => { status.className = 'status ' + kind; status.textContent = ''; if (busy) status.append(el('span', {className: 'spin'})); status.append(text); };
@@ -183,7 +183,8 @@ function addFile(file) {
   if (file.size > MAX) { say('Файл больше 24 МБ', 'bad'); go.disabled = true; return; }
 
   go.onclick = async () => {
-    if (!idFrom(fid.value)) { say('Укажите ID или ссылку на трек в Яндексе', 'bad'); fid.focus(); return; }
+    if (fid.value.trim() && !idFrom(fid.value)) { say('Это не ID и не ссылка на трек Яндекса', 'bad'); fid.focus(); return; }
+    if (!fid.value.trim() && !ft.value.trim()) { say('Укажите название или ID', 'bad'); return; }
     go.disabled = drop.disabled = true; pick.replaceChildren();
     pending.add(key);
     try {
@@ -199,10 +200,10 @@ function addFile(file) {
   };
 
   async function wait() {
-    say('Кладём в источник…', '', true);
+    say('Ищем трек в Яндекс Музыке…', '', true);
     const r = await result(key);
     if (r.ok) {
-      say(`Готово: ${r.artists} — ${r.title} · ID ${r.id}${r.replaced ? ' · файл заменён' : ''}`, 'ok');
+      say(`Готово: ${r.artists} — ${r.title} · ID ${r.id}${r.hidden ? ' · скрыт в Яндексе' : ''}${r.album ? ' · «' + r.album.title + '»' : ''}${r.replaced ? ' · файл заменён' : ''}`, 'ok');
       title.textContent = `${r.artists} — ${r.title}`;
       pending.delete(key); rebuildSoon(); return;
     }
@@ -216,7 +217,7 @@ function addFile(file) {
       return;
     }
     say(r.message || 'Не получилось', 'bad');
-    if (r.reason === 'badid') {
+    if (r.reason === 'notfound' || r.reason === 'badid') {
       const retry = el('button', {className: 'main', textContent: 'Повторить с этим ID'});
       retry.onclick = () => choose(fid.value);
       pick.replaceChildren(retry);
