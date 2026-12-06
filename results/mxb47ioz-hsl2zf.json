@@ -1,0 +1,37 @@
+{
+  "ok": false,
+  "reason": "choose",
+  "candidates": [
+    {
+      "id": "124271555",
+      "title": "Универ",
+      "artists": "Baby Cute",
+      "hidden": false,
+      "album": {
+        "id": "30457257",
+        "title": "Универ"
+      }
+    },
+    {
+      "id": "133499721",
+      "title": "универ",
+      "artists": "Baby Cute",
+      "hidden": false,
+      "album": {
+        "id": "34251266",
+        "title": "SENSATION! A Cute Chaotic Trail"
+      }
+    },
+    {
+      "id": "151424722",
+      "title": "Универ (Speed up)",
+      "artists": "Baby Cute",
+      "hidden": false,
+      "album": {
+        "id": "42104666",
+        "title": "Универ (Speed up)"
+      }
+    }
+  ],
+  "at": "2026-12-06T00:40:58.568Z"
+}
