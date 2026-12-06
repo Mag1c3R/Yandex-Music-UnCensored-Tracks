@@ -1,0 +1,17 @@
+{
+  "ok": false,
+  "reason": "choose",
+  "candidates": [
+    {
+      "id": "56554042",
+      "title": "Водный (Poppy Remix)",
+      "artists": "HOFMANNITA",
+      "hidden": false,
+      "album": {
+        "id": "8385636",
+        "title": "Водный"
+      }
+    }
+  ],
+  "at": "2026-12-06T15:11:36.609Z"
+}
