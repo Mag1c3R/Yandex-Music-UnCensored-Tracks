@@ -1,0 +1,17 @@
+{
+  "ok": false,
+  "reason": "choose",
+  "candidates": [
+    {
+      "id": "153786060",
+      "title": "Хочу 18+ (bonus track)",
+      "artists": "Саша де Буряк",
+      "hidden": false,
+      "album": {
+        "id": "43120648",
+        "title": "Русский Авангард"
+      }
+    }
+  ],
+  "at": "2026-12-23T08:05:12.043Z"
+}
